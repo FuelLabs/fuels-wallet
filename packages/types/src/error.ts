@@ -1,5 +1,3 @@
-import type { ErrorInfo } from 'react';
-
 export type FuelWalletError = {
   timestamp?: number;
   id?: string;
@@ -7,7 +5,7 @@ export type FuelWalletError = {
   error?: Error | ErrorEvent | { message: string; stack?: any };
 };
 
-export type SentryExtraErrorData = {
+export type ErrorExtraData = {
   timestamp: number;
   location: string;
   pathname: string;
@@ -15,8 +13,11 @@ export type SentryExtraErrorData = {
   counts?: number;
 };
 
+/** @deprecated Use ErrorExtraData. */
+export type SentryExtraErrorData = ErrorExtraData;
+
 export type StoredFuelWalletError = {
   error: Error;
-  extra: SentryExtraErrorData;
+  extra: ErrorExtraData;
   id: string;
 };

@@ -5,6 +5,7 @@ import type { PluginOption } from 'vite';
 import manifest from './manifest.config.js';
 import { iconSpriteSubsetPlugin } from './vite-utils/icon-sprite-subset.plugin.js';
 import baseConfig from './vite-utils/vite.base.config.js';
+import { injectSourceMapIds } from './vite-utils/posthog-sourcemaps.js';
 import { zipBuildPlugin } from './vite-utils/zip-build.plugin.js';
 
 const OUT_DIR = process.env.CRX_OUT || 'dist-crx';
@@ -38,6 +39,8 @@ export default defineConfig({
       outDir: baseConfig.build?.outDir,
       outFileName: `fuel-wallet-${APP_VERSION}${APP_VERSION_POSTFIX}.zip`,
       excludeFiles: /(\.map|^mockServiceWorker\.js|^e2e\.html|^\.vite)$/,
+      beforeZip: (dir) =>
+        injectSourceMapIds(dir, `${APP_VERSION}${APP_VERSION_POSTFIX}`),
     }),
   ],
   legacy: {

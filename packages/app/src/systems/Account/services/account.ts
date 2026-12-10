@@ -6,7 +6,6 @@ import type {
   CoinAsset,
   NetworkData,
 } from '@fuel-wallet/types';
-import * as Sentry from '@sentry/react';
 import { Address, BN, DEVNET_NETWORK_URL, type Provider, bn } from 'fuels';
 import { IGNITION_NETWORK } from '~/networks';
 import { AssetsCache } from '~/systems/Asset/cache/AssetsCache';
@@ -15,6 +14,7 @@ import type { Maybe } from '~/systems/Core/types';
 import { convertToUsd } from '~/systems/Core/utils/convertToUsd';
 import { db } from '~/systems/Core/utils/database';
 import { readFromOPFS } from '~/systems/Core/utils/opfs';
+import { captureException } from '~/systems/Error/utils/captureException';
 import { getUniqueString } from '~/systems/Core/utils/string';
 import { getTestNoDexieDbData } from '../utils/getTestNoDexieDbData';
 
@@ -331,21 +331,18 @@ export class AccountService {
           !!chromeStorageBackupData.accounts?.length ||
           !!chromeStorageBackupData.vaults?.length ||
           !!chromeStorageBackupData.networks?.length;
-        let sentryMsg = 'DB is cleaned. ';
+        let recoveryMsg = 'DB is cleaned. ';
         if (!hasOPFSBackup && !hasChromeStorageBackup) {
-          sentryMsg += 'No backup found. ';
+          recoveryMsg += 'No backup found. ';
         }
         if (hasOPFSBackup) {
-          sentryMsg += 'OPFS backup is found. Recovering...';
+          recoveryMsg += 'OPFS backup is found. Recovering...';
         }
         if (hasChromeStorageBackup) {
-          sentryMsg += 'Chrome Storage backup is found. Recovering...';
+          recoveryMsg += 'Chrome Storage backup is found. Recovering...';
         }
 
-        Sentry.captureException(sentryMsg, {
-          extra: dataToLog,
-          tags: { manual: true },
-        });
+        captureException(recoveryMsg, dataToLog);
       })();
 
       await db.transaction(

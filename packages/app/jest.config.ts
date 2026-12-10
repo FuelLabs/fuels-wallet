@@ -67,6 +67,8 @@ const config: JestConfigWithTsJest = {
     '^react-dom$': require.resolve('react-dom'),
     '^uuid$': require.resolve('uuid'),
     '^@web3modal/core$': require.resolve('@web3modal/core'),
+    // The extension imports the ESM no-external bundle; jest gets the CommonJS build.
+    '^posthog-js/dist/module.no-external$': require.resolve('posthog-js'),
   },
   collectCoverageFrom: [],
 

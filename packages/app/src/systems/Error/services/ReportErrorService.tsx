@@ -31,7 +31,6 @@ export class ReportErrorService {
       }
       if (ignoreData?.action === 'ignore') return;
       if (ignoreData?.action === 'hide') {
-        // Directly report to Sentry and exit
         captureException(parsedError.error, parsedError.extra);
         return;
       }
