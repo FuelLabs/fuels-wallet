@@ -206,12 +206,18 @@ jobs:
           NODE_OPTIONS: "--max-old-space-size=4096"
           POSTHOG_CLI_TOKEN: ${{ secrets.POSTHOG_CLI_TOKEN }}
 
-      - name: Upload source maps to PostHog
+      - name: Upload Production source maps to PostHog
         if: steps.debug-published.outputs.has_published_packages == 'true' && env.POSTHOG_CLI_ENV_ID != ''
         continue-on-error: true
-        run: |
-          pnpm exec posthog-cli sourcemap upload --directory ./dist-crx --delete-after
-          pnpm exec posthog-cli sourcemap upload --directory ./dist-crx-dev --delete-after
+        run: pnpm exec posthog-cli sourcemap upload --directory ./dist-crx --delete-after
+        env:
+          POSTHOG_CLI_TOKEN: ${{ secrets.POSTHOG_CLI_TOKEN }}
+        working-directory: ./packages/app
+
+      - name: Upload Development source maps to PostHog
+        if: steps.debug-published.outputs.has_published_packages == 'true' && env.POSTHOG_CLI_ENV_ID != ''
+        continue-on-error: true
+        run: pnpm exec posthog-cli sourcemap upload --directory ./dist-crx-dev --delete-after
         env:
           POSTHOG_CLI_TOKEN: ${{ secrets.POSTHOG_CLI_TOKEN }}
         working-directory: ./packages/app
