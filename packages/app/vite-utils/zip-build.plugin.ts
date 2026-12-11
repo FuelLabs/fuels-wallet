@@ -14,6 +14,7 @@ type ZipBuildPluginOptions = {
   outDir?: string;
   outFileName?: string;
   excludeFiles?: RegExp;
+  beforeZip?: (inDir: string) => void | Promise<void>;
 };
 
 function addFilesToZipArchive(
@@ -53,12 +54,14 @@ export const zipBuildPlugin = ({
   outDir,
   outFileName,
   excludeFiles,
+  beforeZip,
 }: ZipBuildPluginOptions) => {
   const zip = new JSZip();
   const plugin: Plugin = {
     name: 'zip-build-plugin',
     apply: 'build',
     closeBundle: async () => {
+      await beforeZip?.(inDir);
       addFilesToZipArchive(zip, inDir, excludeFiles);
 
       const file = await zip.generateAsync({
