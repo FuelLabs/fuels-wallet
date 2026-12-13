@@ -9,7 +9,8 @@ interface ImportMetaEnv {
   readonly VITE_CRX_VERSION_API: string;
   readonly VITE_CRX_NAME: string;
   readonly VITE_AUTO_LOCK_IN_MINUTES: number;
-  readonly VITE_SENTRY_DSN: string;
+  readonly VITE_POSTHOG_KEY: string;
+  readonly VITE_POSTHOG_HOST: string;
   readonly VITE_IGNORE_ERRORS: string;
   readonly VITE_ECOSYSTEM_PROJECTS_URL: string;
 }

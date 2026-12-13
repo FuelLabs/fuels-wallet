@@ -1,8 +1,5 @@
 import { createUUID } from '@fuel-wallet/connections';
-import type {
-  SentryExtraErrorData,
-  StoredFuelWalletError,
-} from '@fuel-wallet/types';
+import type { ErrorExtraData, StoredFuelWalletError } from '@fuel-wallet/types';
 
 const SANITIZE_REGEXP = /(0x[a-fA-Z0-9]{64})|(fuel[a-zA-Z0-9]{59})/g;
 
@@ -34,7 +31,7 @@ export function parseFuelError(
   try {
     const id = createUUID();
     const validWindow = typeof window !== 'undefined';
-    const errorExtra: SentryExtraErrorData = {
+    const errorExtra: ErrorExtraData = {
       timestamp: Date.now(),
       location: validWindow ? window.location.href : '-',
       pathname: validWindow ? window.location.pathname : 'Service Worker',
@@ -51,7 +48,7 @@ export function parseFuelError(
 
     if ('message' in sanitizedData) {
       const { message, name, ...rest } = sanitizedData;
-      // biome-ignore lint/suspicious/noExplicitAny: If undefined is replaced in Sentry with <unknown>
+      // biome-ignore lint/suspicious/noExplicitAny: undefined is shown as <unknown> in error reports
       error.name = (name || (error?.stack && message) || undefined) as any;
       error.message = message;
       return { id, error, extra: { ...errorExtra, ...rest } };
