@@ -1,9 +1,22 @@
-import type { SentryExtraErrorData } from '@fuel-wallet/types';
-import * as Sentry from '@sentry/react';
+import type { ErrorExtraData } from '@fuel-wallet/types';
 
-export function captureException(error: Error, extra: SentryExtraErrorData) {
-  Sentry.captureException(error, {
-    extra,
-    tags: { manual: true },
+type ErrorReporter = (
+  error: Error,
+  properties: Record<string, unknown>
+) => void;
+
+let reportError: ErrorReporter | undefined;
+
+export function setErrorReporter(reporter: ErrorReporter) {
+  reportError = reporter;
+}
+
+export function captureException(
+  error: Error | string,
+  extra?: Partial<ErrorExtraData> & Record<string, unknown>
+) {
+  reportError?.(typeof error === 'string' ? new Error(error) : error, {
+    ...extra,
+    manual: true,
   });
 }

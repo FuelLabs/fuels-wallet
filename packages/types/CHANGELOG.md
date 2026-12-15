@@ -1,5 +1,13 @@
 # @fuel-wallet/types
 
+## 0.63.3
+
+### Patch Changes
+
+- [#2071](https://github.com/FuelLabs/fuels-wallet/pull/2071) [`255b951b`](https://github.com/FuelLabs/fuels-wallet/commit/255b951b657cbe0ce7783ae083857f506bd28635) Thanks [@nelitow](https://github.com/nelitow)! - chore: Error reports go to PostHog error tracking instead of Sentry. Reporting stays manual-only from the extension popup, with no analytics, pageviews, session replay or remote code. `SentryExtraErrorData` is renamed to `ErrorExtraData` and kept as a deprecated alias.
+
+## 0.63.2
+
 ## 0.63.1
 
 ### Patch Changes

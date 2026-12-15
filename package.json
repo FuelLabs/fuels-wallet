@@ -38,6 +38,7 @@
     "changeset:publish": "tsx ./scripts/changeset/changeset-publish.ts",
     "changeset:next": "tsx ./scripts/changeset/changeset-next.mts",
     "changeset:check": "changeset status --since=master",
+    "changeset:remove-empty": "tsx ./scripts/changeset/remove-empty-changesets.mts",
     "changeset:update-changelog": "tsx ./scripts/changeset/update-changelog.mts",
     "changeset:get-latest-release": "tsx ./scripts/changeset/get-latest-release.mts",
     "deps:update": "updates -gu && pnpm -r exec updates -gu",
@@ -171,7 +172,8 @@
       "fflate@>=0.8.0 <0.8.3": "^0.8.3",
       "@babel/core@<7.29.6": "^7.29.6",
       "toml@<5.0.1": "^5.0.1",
-      "uuid@<11.1.1": "^11.1.1"
+      "uuid@<11.1.1": "^11.1.1",
+      "cross-spawn@>=7.0.0 <7.1.0": "^7.1.0"
     },
     "auditConfig": {
       "ignoreGhsas": [
