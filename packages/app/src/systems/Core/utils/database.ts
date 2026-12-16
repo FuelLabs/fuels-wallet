@@ -138,6 +138,9 @@ export class FuelDB extends Dexie {
     }
     if (eventName === 'close') {
       clearInterval(this.integrityCheckInterval);
+      // The browser closed the connection (storage error, cleared site data).
+      // Dexie keeps the dead handle and open() would reuse it, so drop it first.
+      super.close({ disableAutoOpen: false });
     } else {
       this.close({ disableAutoOpen: true });
     }
