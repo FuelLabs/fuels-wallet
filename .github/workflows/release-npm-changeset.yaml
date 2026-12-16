@@ -27,19 +27,106 @@ on:
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
 env:
-  BUILD_VERSION: ""
   # Unset POSTHOG_CLI_ENV_ID skips source map injection and upload.
   POSTHOG_CLI_ENV_ID: ${{ vars.POSTHOG_CLI_ENV_ID }}
   POSTHOG_CLI_HOST: ${{ vars.POSTHOG_CLI_HOST || 'https://us.posthog.com' }}
 
 jobs:
-  release:
-    name: Release to NPM and GitHub
+  release-preflight:
+    name: Summarize release for approval
     if: |
       startsWith(github.event.head_commit.message, 'ci(release):') &&
       github.event.before != '0000000000000000000000000000000000000000'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      build_version: ${{ steps.summary.outputs.build_version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install release tooling
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Resolve and summarize release
+        id: summary
+        env:
+          PUSH_BASE: ${{ github.event.before }}
+        run: |
+          pnpm changeset version
+          node --input-type=module <<'JS'
+          import { execFileSync, spawnSync } from 'node:child_process';
+          import { appendFileSync, readFileSync } from 'node:fs';
+
+          const { GITHUB_SHA: commit, GITHUB_REF_NAME: ref, PUSH_BASE: base } = process.env;
+          const { version } = JSON.parse(readFileSync('packages/app/package.json', 'utf8'));
+          if (typeof version !== 'string' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
+            throw new Error(`Expected a semver Wallet release version, got ${JSON.stringify(version)}`);
+          }
+
+          const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
+          const baseAvailable = spawnSync('git', ['cat-file', '-e', `${base}^{commit}`]).status === 0;
+          const packageVersions = [];
+          if (baseAvailable) {
+            const changes = git('diff', '--name-status', '--no-renames', '--diff-filter=AM', '-z',
+              base, commit, '--', ':(glob)packages/*/package.json',
+              ':(glob)packages/example-projects/*/package.json', ':(glob)examples/*/package.json').split('\0');
+            for (let index = 0; index + 1 < changes.length; index += 2) {
+              const [status, path] = changes.slice(index, index + 2);
+              const before = status === 'A' ? {} : JSON.parse(git('show', `${base}:${path}`));
+              const after = JSON.parse(git('show', `${commit}:${path}`));
+              if (after.version && after.version !== before.version) {
+                packageVersions.push({ name: after.name, version: after.version, private: after.private === true });
+              }
+            }
+          }
+
+          // Changesets publishes each public workspace package whose version is missing from npm.
+          const workspace = JSON.parse(execFileSync('pnpm', ['ls', '-r', '--depth', '-1', '--json'], { encoding: 'utf8' }));
+          const npm = { to_publish: [], already_published: [], unknown: [] };
+          for (const pkg of workspace.filter((pkg) => !pkg.private && pkg.name && pkg.version)) {
+            const id = `${pkg.name}@${pkg.version}`;
+            try {
+              const response = await fetch(`https://registry.npmjs.org/${pkg.name.replace('/', '%2f')}/${pkg.version}`);
+              if (response.status === 404) npm.to_publish.push(id);
+              else if (response.ok) npm.already_published.push(id);
+              else npm.unknown.push(`${id} (registry HTTP ${response.status})`);
+            } catch (error) {
+              npm.unknown.push(`${id} (${error.message})`);
+            }
+          }
+
+          const review = {
+            commit,
+            github_release_tag: `v${version}`,
+            npm_dist_tag: ref === 'master' ? 'next' : 'patch',
+            npm_packages: npm,
+            package_version_changes_in_push: baseAvailable ? packageVersions : 'Base commit unavailable',
+          };
+          const body = JSON.stringify(review, null, 2).replaceAll('`', '\\u0060');
+          const fence = '```';
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Wallet release\n\n${fence}json\n${body}\n${fence}\n\n`);
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+            '`npm_packages` reflects the public registry when this job ran. Changesets publishes the packages still missing at approval time. A successful publish also attaches the production and development Wallet ZIPs to the GitHub release.\n');
+          appendFileSync(process.env.GITHUB_OUTPUT, `build_version=${version}\n`);
+          JS
+
+  release:
+    name: Release to NPM and GitHub
+    needs: release-preflight
+    runs-on: ubuntu-latest
     environment: npm-deploy
+    env:
+      BUILD_VERSION: ${{ needs.release-preflight.outputs.build_version }}
     outputs:
       has_published_packages: ${{ steps.debug-published.outputs.has_published_packages }}
     permissions:
@@ -71,13 +158,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install
-
-      # if there are changesets present, package.json will be bumped
-      - name: Bump and Collect Versions
-        run: |
-          pnpm changeset version
-          echo "BUILD_VERSION=$(sed -nE 's/^\s*"version": "(.*?)",$/\1/p' packages/app/package.json)" >> $GITHUB_ENV
-          git reset --hard
 
       - name: Verify Collected Version
         id: collect-version
